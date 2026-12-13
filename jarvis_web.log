@@ -1,0 +1,84 @@
+INFO:     Started server process [9708]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59228 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59228 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62006 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61010 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61010 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     Started server process [9004]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51425 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58115 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:65191 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     Started server process [18732]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51546 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51546 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62327 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:58021 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56065 - "WebSocket /ws" [accepted]
+INFO:     connection open
+Exception in thread Thread-2 (_readerthread):
+Traceback (most recent call last):
+  File "C:\Program Files\Python315\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Program Files\Python315\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python315\Lib\subprocess.py", line 1780, in _readerthread
+    buffer.append(fh.read())
+                  ~~~~~~~^^
+  File "<frozen codecs>", line 325, in decode
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf8 in position 16: invalid start byte
+INFO:     127.0.0.1:54858 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     Started server process [16916]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+ERROR:    [Errno 10048] error while attempting to bind on address ('127.0.0.1', 8765): [winerror 10048] only one usage of each socket address (protocol/network address/port) is normally permitted
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     127.0.0.1:61700 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61700 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:61700 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57541 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52816 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52816 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:59569 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:54558 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54558 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:49671 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:54819 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:54492 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52049 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:62416 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64609 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:49884 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61223 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61223 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58583 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:49681 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64730 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64260 - "WebSocket /ws" [accepted]
+INFO:     connection open

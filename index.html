@@ -1,0 +1,466 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GROOT— Live HUD</title>
+  <style>
+    :root {
+      --bg: #040911;
+      --panel: rgba(8, 22, 38, 0.78);
+      --border: rgba(0, 229, 255, 0.28);
+      --cyan: #00e5ff;
+      --gold: #ffb300;
+      --text: #dff6ff;
+      --muted: #7aa2b8;
+      --danger: #ff4d6d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 35%, #0b1f33 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(4, 11, 20, 0.85);
+      letter-spacing: 0.12em;
+      font-size: 13px;
+    }
+    .brand { font-weight: 700; color: var(--cyan); font-size: 16px; }
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(0, 229, 255, 0.08);
+      color: var(--danger);
+      font-size: 12px;
+    }
+    .status-pill.busy { border-color: var(--gold); color: var(--gold); }
+    .status-pill.error { border-color: var(--danger); color: var(--danger); }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 1fr;
+      gap: 16px;
+      padding: 18px 24px;
+      min-height: 0;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.06);
+    }
+    .panel-title {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+    .feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .msg {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 2px solid var(--cyan);
+    }
+    .msg.user { border-left-color: var(--gold); }
+    .msg .role {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .tool-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0, 229, 255, 0.05);
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .tool-item .tname { color: var(--gold); font-weight: 600; }
+
+    .core-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      position: relative;
+    }
+    .arc-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: grid;
+      place-items: center;
+    }
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+    .ring.r1 {
+      width: 230px; height: 230px;
+      border-top-color: var(--cyan);
+      border-bottom-color: rgba(0, 229, 255, 0.35);
+      animation: spin 10s linear infinite;
+    }
+    .ring.r2 {
+      width: 186px; height: 186px;
+      border-left-color: var(--gold);
+      border-right-color: rgba(29, 29, 174, 0.35);
+      animation: spinReverse 7s linear infinite;
+    }
+    .ring.r3 {
+      width: 140px; height: 140px;
+      border: 1px dashed rgba(68, 116, 17, 0.55);
+      animation: spin 16s linear infinite;
+    }
+    .core-orb {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, var(--cyan) 42%, rgba(0, 140, 255, 0.25) 75%, transparent 100%);
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.65), 0 0 70px rgba(0, 229, 255, 0.25);
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+    }
+    .core-stage.speaking .core-orb {
+      background: radial-gradient(circle, #fff8e1 0%, var(--gold) 45%, rgba(255, 179, 0, 0.25) 78%, transparent 100%);
+      box-shadow: 0 0 44px rgba(255, 179, 0, 0.8), 0 0 85px rgba(255, 179, 0, 0.35);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinReverse { to { transform: rotate(-360deg); } }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--text);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      transition: 0.15s ease;
+    }
+    button:hover { background: rgba(0, 229, 255, 0.25); }
+    button.active { background: var(--cyan); color: #021019; }
+    button.danger { border-color: var(--danger); color: var(--danger); background: rgba(255, 77, 109, 0.1); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    footer {
+      padding: 12px 24px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(4, 11, 20, 0.85);
+      display: flex;
+      gap: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(8, 22, 38, 0.9);
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+    input[type="text"]:focus { border-color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">.GROOT // WINDOWS LIVE INTERFACE</div>
+    <div id="statusPill" class="status-pill">CONNECT TO INTERNET IDIOT</div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-title">Live Transcript</div>
+      <div id="transcriptFeed" class="feed"></div>
+    </section>
+
+    <section class="core-stage" id="coreStage">
+      <div class="arc-wrap">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+        <div class="core-orb" id="coreOrb"></div>
+      </div>
+      <div class="controls">
+        <button id="connectBtn">INITIALIZE GROOT</button>
+        <button id="micBtn" disabled>MIC: OFF</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">System Operations</div>
+      <div id="toolFeed" class="feed"></div>
+    </section>
+  </main>
+
+  <footer>
+    <input id="textInput" type="text" placeholder="Or type a command for GROOT (e.g. 'Open VS Code and check CPU usage')..." disabled />
+    <button id="sendBtn" disabled>SEND</button>
+  </footer>
+
+  <script>
+    const statusPill = document.getElementById("statusPill");
+    const transcriptFeed = document.getElementById("transcriptFeed");
+    const toolFeed = document.getElementById("toolFeed");
+    const coreStage = document.getElementById("coreStage");
+    const coreOrb = document.getElementById("coreOrb");
+    const connectBtn = document.getElementById("connectBtn");
+    const micBtn = document.getElementById("micBtn");
+    const textInput = document.getElementById("textInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    let ws = null;
+    let micStream = null;
+    let micCtx = null;
+    let micProc = null;
+    let micEnabled = false;
+
+    let playCtx = null;
+    let nextPlayTime = 0;
+    const activeSources = new Set();
+
+    function setStatus(label, cls = "") {
+      statusPill.textContent = label;
+      statusPill.className = "status-pill " + cls;
+    }
+
+    function appendTranscript(role, text) {
+      const last = transcriptFeed.lastElementChild;
+      if (last && last.dataset.role === role) {
+        last.querySelector(".body").textContent += text;
+      } else {
+        const div = document.createElement("div");
+        div.className = "msg " + role;
+        div.dataset.role = role;
+        div.innerHTML = `<div class="role">${role === "user" ? "YOU" : "GROOT"}</div><div class="body"></div>`;
+        div.querySelector(".body").textContent = text;
+        transcriptFeed.appendChild(div);
+      }
+      transcriptFeed.scrollTop = transcriptFeed.scrollHeight;
+    }
+
+    function appendTool(title, payload) {
+      const div = document.createElement("div");
+      div.className = "tool-item";
+      div.innerHTML = `<div class="tname">${title}</div><div></div>`;
+      div.querySelector("div:last-child").textContent = JSON.stringify(payload, null, 2);
+      toolFeed.appendChild(div);
+      toolFeed.scrollTop = toolFeed.scrollHeight;
+    }
+
+    function clearPlayback() {
+      for (const src of activeSources) {
+        try { src.stop(); } catch (_) {}
+      }
+      activeSources.clear();
+      if (playCtx) nextPlayTime = playCtx.currentTime;
+      coreStage.classList.remove("speaking");
+    }
+
+    function playPcm24k(arrayBuffer) {
+      if (!playCtx) {
+        playCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      }
+      if (playCtx.state === "suspended") playCtx.resume();
+
+      const int16 = new Int16Array(arrayBuffer);
+      const float32 = new Float32Array(int16.length);
+      let peak = 0;
+      for (let i = 0; i < int16.length; i++) {
+        const v = int16[i] / 32768.0;
+        float32[i] = v;
+        if (Math.abs(v) > peak) peak = Math.abs(v);
+      }
+
+      const buf = playCtx.createBuffer(1, float32.length, 24000);
+      buf.copyToChannel(float32, 0);
+
+      const src = playCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(playCtx.destination);
+
+      const now = playCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now;
+      src.start(nextPlayTime);
+      nextPlayTime += buf.duration;
+
+      activeSources.add(src);
+      coreStage.classList.add("speaking");
+      coreOrb.style.transform = `scale(${1 + Math.min(peak * 0.45, 0.35)})`;
+
+      src.onended = () => {
+        activeSources.delete(src);
+        if (activeSources.size === 0) {
+          coreStage.classList.remove("speaking");
+          coreOrb.style.transform = "scale(1)";
+        }
+      };
+    }
+
+    function downsampleTo16k(input, inputRate) {
+      if (inputRate === 16000) return input;
+      const ratio = inputRate / 16000;
+      const outLen = Math.floor(input.length / ratio);
+      const out = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        out[i] = input[Math.floor(i * ratio)];
+      }
+      return out;
+    }
+
+    async function startMic() {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      micCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = micCtx.createMediaStreamSource(micStream);
+      micProc = micCtx.createScriptProcessor(4096, 1, 1);
+
+      micProc.onaudioprocess = (e) => {
+        if (!micEnabled || !ws || ws.readyState !== WebSocket.OPEN) return;
+        const floatIn = e.inputBuffer.getChannelData(0);
+        const resampled = downsampleTo16k(floatIn, micCtx.sampleRate);
+        const int16 = new Int16Array(resampled.length);
+        let peak = 0;
+        for (let i = 0; i < resampled.length; i++) {
+          const s = Math.max(-1, Math.min(1, resampled[i]));
+          int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+          if (Math.abs(s) > peak) peak = Math.abs(s);
+        }
+        if (activeSources.size === 0) {
+          coreOrb.style.transform = `scale(${1 + Math.min(peak * 0.3, 0.25)})`;
+        }
+        ws.send(int16.buffer);
+      };
+
+      source.connect(micProc);
+      micProc.connect(micCtx.destination);
+      micEnabled = true;
+      micBtn.textContent = "MIC: LIVE";
+      micBtn.classList.add("active");
+    }
+
+    function stopMic() {
+      micEnabled = false;
+      if (micProc) { micProc.disconnect(); micProc = null; }
+      if (micCtx) { micCtx.close(); micCtx = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "audio_end" }));
+      }
+      micBtn.textContent = "MIC: OFF";
+      micBtn.classList.remove("active");
+      coreOrb.style.transform = "scale(1)";
+    }
+
+    function disconnect() {
+      stopMic();
+      clearPlayback();
+      if (ws) { ws.close(); ws = null; }
+      connectBtn.textContent = "INITIALIZE GROOT";
+      connectBtn.classList.remove("danger");
+      micBtn.disabled = true;
+      textInput.disabled = true;
+      sendBtn.disabled = true;
+      setStatus("OFFLINE");
+    }
+
+    connectBtn.onclick = () => {
+      if (ws) { disconnect(); return; }
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.binaryType = "arraybuffer";
+      setStatus("CONNECTING...", "busy");
+
+      ws.onopen = async () => {
+        connectBtn.textContent = "SHUTDOWN";
+        connectBtn.classList.add("danger");
+        micBtn.disabled = false;
+        textInput.disabled = false;
+        sendBtn.disabled = false;
+        try { await startMic(); } catch (err) { appendTool("MIC_ERROR", { error: String(err) }); }
+      };
+
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          playPcm24k(ev.data);
+       `   return;
+        }
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "status") {
+          const st = msg.status || "ONLINE";
+          const cls = st === "ERROR" ? "error" : (st === "IN_PROGRESS" ? "busy" : "");
+          setStatus(msg.detail ? `${st} — ${msg.detail}` : st, cls);
+        } else if (msg.type === "transcript") {
+          appendTranscript(msg.role, msg.text);
+        } else if (msg.type === "interrupted") {
+          clearPlayback();
+        } else if (msg.type === "tool_call") {
+          appendTool(`⚡ ${msg.name}`, msg.args);
+        } else if (msg.type === "tool_result") {
+          appendTool(`✓ ${msg.name} result`, msg.result);
+        }
+      };
+
+      ws.onclose = () => disconnect();
+      ws.onerror = () => setStatus("CONNECTION ERROR", "error");
+    };
+
+    micBtn.onclick = () => {
+      if (micEnabled) stopMic();
+      else startMic().catch(err => appendTool("MIC_ERROR", { error: String(err) }));
+    };
+
+    function sendText() {
+      const txt = textInput.value.trim();
+      if (!txt || !ws || ws.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: "text", text: txt }));
+      appendTranscript("user", txt);
+      textInput.value = "";
+    }
+
+    sendBtn.onclick = sendText;
+    textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendText(); });
+  </script>
+</body>
+</html>
